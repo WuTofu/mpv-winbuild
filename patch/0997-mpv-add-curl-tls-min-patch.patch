@@ -1,0 +1,92 @@
+From ba516bf590afa54352dad8dcaf9df239a0d3bb22 Mon Sep 17 00:00:00 2001
+From: WuTofu <5987870+WuTofu@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 13:12:05 +0800
+Subject: [PATCH 1/2] mpv: add --curl-tls-min patch
+
+---
+ ...-stream_curl-add-curl-tls-min-option.patch | 73 +++++++++++++++++++
+ 1 file changed, 73 insertions(+)
+ create mode 100644 packages/mpv-9000-stream_curl-add-curl-tls-min-option.patch
+
+diff --git a/packages/mpv-9000-stream_curl-add-curl-tls-min-option.patch b/packages/mpv-9000-stream_curl-add-curl-tls-min-option.patch
+new file mode 100644
+index 0000000..49ec736
+--- /dev/null
++++ b/packages/mpv-9000-stream_curl-add-curl-tls-min-option.patch
+@@ -0,0 +1,73 @@
++From 0b54effb0e8a79a691c4d0319bf28e8be616cb42 Mon Sep 17 00:00:00 2001
++From: WuTofu <5987870+WuTofu@users.noreply.github.com>
++Date: Sat, 12 Dec 2026 13:12:04 +0800
++Subject: [PATCH] stream_curl: add --curl-tls-min option
++
++Some CDNs reject a TLS ClientHello that offers TLS 1.2. Let the user
++restrict libcurl to a minimum TLS version via CURLOPT_SSLVERSION.
++---
++ DOCS/man/options.rst |  5 +++++
++ stream/stream_curl.c | 10 ++++++++++
++ 2 files changed, 15 insertions(+)
++
++diff --git a/DOCS/man/options.rst b/DOCS/man/options.rst
++index bc357b5..840878f 100644
++--- a/DOCS/man/options.rst
+++++ b/DOCS/man/options.rst
++@@ -5917,6 +5917,11 @@ TLS/connection diagnostics), set ``--msg-level=curl=trace``.
++     Select the maximum HTTP protocol version libcurl is allowed to negotiate.
++     (default: ``auto``, i.e. let libcurl pick)
++ 
+++``--curl-tls-min=<auto|1.0|1.1|1.2|1.3>``
+++    Select the minimum TLS version libcurl may negotiate. ``1.3`` offers
+++    only TLS 1.3, which some CDNs require. (default: ``auto``, i.e. let
+++    libcurl pick)
+++
++ ``--curl-max-redirects=<0-100>``
++     Maximum number of HTTP redirects to follow before reporting an error
++     (default: 16).
++diff --git a/stream/stream_curl.c b/stream/stream_curl.c
++index d1a9370..03780cd 100644
++--- a/stream/stream_curl.c
+++++ b/stream/stream_curl.c
++@@ -79,6 +79,7 @@ struct curl_open_args {
++ struct curl_opts {
++     bool enabled;
++     int http_version;
+++    int tls_min;
++     int max_redirects;
++     int max_retries;
++     double connect_timeout;
++@@ -110,6 +111,13 @@ const struct m_sub_options curl_conf = {
++             {"3", CURL_HTTP_VERSION_3},
++             {"3only", CURL_HTTP_VERSION_3ONLY}
++             )},
+++        {"tls-min", OPT_CHOICE(tls_min,
+++            {"auto", CURL_SSLVERSION_DEFAULT},
+++            {"1.0", CURL_SSLVERSION_TLSv1_0},
+++            {"1.1", CURL_SSLVERSION_TLSv1_1},
+++            {"1.2", CURL_SSLVERSION_TLSv1_2},
+++            {"1.3", CURL_SSLVERSION_TLSv1_3}
+++            )},
++         {"max-redirects", OPT_INT(max_redirects), M_RANGE(0, 100)},
++         {"max-retries", OPT_INT(max_retries), M_RANGE(0, 100)},
++         {"connect-timeout", OPT_DOUBLE(connect_timeout), M_RANGE(0, 600)},
++@@ -124,6 +132,7 @@ const struct m_sub_options curl_conf = {
++         .enabled = true,
++ #endif
++         .http_version = CURL_HTTP_VERSION_NONE,
+++        .tls_min = CURL_SSLVERSION_DEFAULT,
++         .max_redirects = 16,
++         .max_retries = 5,
++         .connect_timeout = 30,
++@@ -972,6 +981,7 @@ static bool setup_curl(struct priv *p)
++     SETOPT(CURLOPT_FOLLOWLOCATION, 1L);
++     SETOPT(CURLOPT_MAXREDIRS, (long)p->opts->max_redirects);
++     SETOPT(CURLOPT_HTTP_VERSION, (long)p->opts->http_version);
+++    SETOPT(CURLOPT_SSLVERSION, (long)p->opts->tls_min);
++     if (info->features & CURL_VERSION_HSTS)
++         SETOPT(CURLOPT_HSTS_CTRL, (long)CURLHSTS_ENABLE);
++     SETOPT(CURLOPT_TCP_KEEPALIVE, 1L);
++-- 
++2.53.0
++
+-- 
+2.53.0
+
