@@ -130,6 +130,10 @@ prepare() {
         cd ./release
         download_mpv_package
         cd ./mpv-packaging-master
+        # Make the bundled updater fetch releases from the repo that built them.
+        if [ -n "$GITHUB_REPOSITORY" ]; then
+            sed -i "s#repos/zhongfly/mpv-winbuild/#repos/$GITHUB_REPOSITORY/#" mpv-root/installer/updater.ps1
+        fi
         cd ../..
     fi
 }
